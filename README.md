@@ -2,9 +2,9 @@
 
 Standalone **4-level underwater ROV pilot-training simulator** and **SUPRI Gazebo simulation package (`rov_sim`)** built on **Gazebo Harmonic (`gz-sim8`)**, **ArduSub SITL (`Ardusupri`)**, and **QGroundControl**.
 
-| Hero Arena (`level:=3 scale:=big ship_model:=fuel`) | `udin_rov_pilot` ROV & Physical Tether |
+| Hero Arena (`level:=4 scale:=big ship_model:=fuel`) | `udin_rov_pilot` ROV & Physical Tether |
 |---|---|
-| ![Pilot Training World (big, aggressive Fuel terrain & PBR shipwreck)](docs/images/pilot_training_world.jpg) | ![udin_rov_pilot ROV close-up](docs/images/pilot_training_rov.jpg) |
+| ![Pilot Training World (Level 4, big, aggressive Fuel terrain & PBR shipwreck)](docs/images/pilot_training_world.jpg) | ![udin_rov_pilot ROV close-up](docs/images/pilot_training_rov.jpg) |
 
 ---
 
@@ -153,6 +153,26 @@ ros2 launch rov_sim rov_sim.launch.xml
 - `terrain_intensity:=auto|gentle|aggressive`: applies to **both** `contour` and `fuel` modes (`auto` resolves to `aggressive`). Steepens hills along the corridor, tightens the flat clearance pad around the wreck, and raises ridges inside the around-ship orbit band; pass `terrain_intensity:=gentle` for flatter beginner relief (identical mesh size and RTF).
 - **Coral reefs & rock clusters:** Each level populates craggy, basalt/moss-textured rock boulders across the valley and around the wreck alongside batched visual-only coral colonies (`coral_staghorn`, `coral_table`, `coral_brain` inside `<model name="coral_reef_flora">` with zero collision overhead).
 
+### How to Get the Optional Fuel Model (`OceanFloorShipwreck`)
+
+`ship_model:=fuel` and `terrain:=fuel` read OpenRobotics' `OceanFloorShipwreck` model from your local Gazebo Fuel cache (`~/.gz/fuel`) without runtime downloads and without bloating git.
+
+1. **Download once to your local Fuel cache:**
+
+```bash
+gz fuel download -v 4 -u https://fuel.gazebosim.org/1.0/OpenRobotics/models/OceanFloorShipwreck
+```
+
+*(Alternatively, launching `ros2 launch rov_sim rov_sim.launch.xml world:=shipwreck` once while online also downloads the model into `~/.gz/fuel`.)*
+
+2. **Verify the cached Collada mesh is present:**
+
+```bash
+ls ~/.gz/fuel/*/openrobotics/models/oceanfloorshipwreck/*/meshes/underwaterworld.dae
+```
+
+3. **Run with `ship_model:=fuel`:** on first launch, `generate_training_world.py` automatically extracts PCA-aligned PBR OBJ meshes once into `~/.cache/rov_sim/` (`fuel_sunken_ship_v1.obj`, `fuel_terrain_v1_ground.obj`, `fuel_terrain_v1_rock.obj`), after which launches run 100% offline. Optional environment overrides: `GZ_FUEL_CACHE_PATH` (default `~/.gz/fuel`) and `XDG_CACHE_HOME` (default `~/.cache`).
+
 ---
 
 ## Automated Grading, Scoring & HUD
@@ -210,7 +230,7 @@ ros2 launch rov_sim pilot_training.launch.xml level:=4
 ros2 launch rov_sim pilot_training.launch.xml level:=4 scale:=big depth_fog:=true gui_mode:=headless
 
 # Big world scale using the locally cached Fuel OceanFloorShipwreck PBR mesh
-ros2 launch rov_sim pilot_training.launch.xml level:=3 scale:=big ship_model:=fuel
+ros2 launch rov_sim pilot_training.launch.xml level:=4 scale:=big ship_model:=fuel
 
 # Beginner-friendly gentle terrain or classic flat seabed
 ros2 launch rov_sim pilot_training.launch.xml level:=1 terrain_intensity:=gentle
