@@ -1,0 +1,4 @@
+[submodule "thirdparty/Ardusupri"]
+	path = thirdparty/Ardusupri
+	url = https://github.com/DEEP-UNDER-ROV/Ardusupri.git
+	branch = pid_att

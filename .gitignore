@@ -1,6 +1,13 @@
+build/
+install/
+log/
+__pycache__/
+*.pyc
+.pytest_cache/
+.envrc
 .idea/
-.cmake-build-debug/
-cmake-build-debug/
 .vscode/
 .mypy_cache/
+.cmake-build-debug/
+cmake-build-debug/
 venv/
