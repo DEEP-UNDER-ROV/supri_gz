@@ -1,5 +1,7 @@
 #pragma once
 
+#include "rov_sim/depth_processing.hpp"
+
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
@@ -41,13 +43,11 @@ private:
   double holes_max_dt_;
 
   std::mt19937 rng_;
-  std::normal_distribution<double> normal_{0.0, 1.0};
 
   std::deque<sensor_msgs::msg::Image::ConstSharedPtr> textures_;
   bool mask_valid_{false};
   std::vector<uint8_t> valid_mask_;
-  std::vector<double> sum_;
-  std::vector<double> sum_sq_;
+  TextureMaskWorkspace texture_workspace_;
 
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr sub_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr texture_sub_;

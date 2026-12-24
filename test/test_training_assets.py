@@ -134,7 +134,7 @@ def test_training_models_valid_offline_and_under_size_budget():
     arch_sdf = ET.parse(TRAINING_DIR / "rock_arch" / "model.sdf").getroot()
     arch_boxes = _collision_boxes(arch_sdf)
     assert len(arch_boxes) >= 3, "rock_arch needs separated pillar + lintel collisions"
-    for col_name, (cx, cy, cz), (sx, sy, sz) in arch_boxes:
+    for col_name, (_cx, cy, cz), (_sx, sy, sz) in arch_boxes:
         y_lo, y_hi = cy - sy / 2.0, cy + sy / 2.0
         z_lo, z_hi = cz - sz / 2.0, cz + sz / 2.0
         # Inner corridor |y| < 2.05 and 0.0 < z < 2.45 must remain collision-free.

@@ -163,7 +163,15 @@ class PilotGrader:
 
         raw_obb = meta.get("ship_obb") or meta.get("sunken_ship_obb")
         self.ship_obb: Optional[tuple[float, float, float, float, float]] = (
-            tuple(float(v) for v in raw_obb) if raw_obb is not None else None
+            (
+                float(raw_obb[0]),
+                float(raw_obb[1]),
+                float(raw_obb[2]),
+                float(raw_obb[3]),
+                float(raw_obb[4]),
+            )
+            if raw_obb is not None
+            else None
         )
         raw_center = meta.get("ship_center")
         if raw_center is not None:

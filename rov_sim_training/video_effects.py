@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from typing import Any, Mapping, Optional
 
-import cv2
+import cv2  # ty: ignore[import-not-found]
 import numpy as np
 
 from rov_sim_training.training_config import VISIBILITY_PRESETS

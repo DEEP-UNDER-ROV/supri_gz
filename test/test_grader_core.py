@@ -341,7 +341,7 @@ def test_sediment_trigger_decay_and_atomic_save(tmp_path: Path):
     assert st["silt_level"] == pytest.approx(expected, rel=0.05)
 
     # Continue hovering until settled below 0.1 -> emit_3d becomes False
-    for k in range(1, 80):
+    for _k in range(1, 80):
         t += 0.2
         st, _ = grader.step(t, 1.0, 0.0, SEABED_Z + 2.0, 0.0, 0.0, 0.0, 0.0, 2.0)
     assert st["silt_level"] < 0.1

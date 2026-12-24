@@ -19,11 +19,11 @@ if str(PKG_ROOT) not in sys.path:
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+import generate_training_world as gtw  # noqa: E402
 from rov_sim_training.training_config import (  # noqa: E402
     SEABED_Z,
     resolve_training_config,
 )
-import generate_training_world as gtw  # noqa: E402
 
 
 def _parse_pose6(elem: ET.Element | None) -> tuple[float, float, float, float, float, float]:

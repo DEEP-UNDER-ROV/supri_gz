@@ -41,16 +41,20 @@ import tempfile
 import textwrap
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 _PKG_ROOT = Path(__file__).resolve().parents[1]
 if str(_PKG_ROOT) not in sys.path:
     sys.path.insert(0, str(_PKG_ROOT))
 
 from rov_sim_training.training_config import (  # noqa: E402
-    CABLE_Z, SEABED_Z, TrainingConfig,
-    point_to_obb_distance_2d, point_to_polyline_distance_2d,
-    resolve_training_config)
+    CABLE_Z,
+    SEABED_Z,
+    TrainingConfig,
+    point_to_obb_distance_2d,
+    point_to_polyline_distance_2d,
+    resolve_training_config,
+)
 
 Vec3 = tuple[float, float, float]
 

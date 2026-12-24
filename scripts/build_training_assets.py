@@ -207,13 +207,13 @@ def _icosphere(subdivisions: int) -> tuple[list[Vec3], list[Tri]]:
     for _ in range(subdivisions):
         mid_cache: dict[tuple[int, int], int] = {}
 
-        def midpoint(a: int, b: int) -> int:
+        def midpoint(a: int, b: int, cache: dict[tuple[int, int], int] = mid_cache) -> int:
             key = (a, b) if a < b else (b, a)
-            if key not in mid_cache:
+            if key not in cache:
                 va, vb = verts[a], verts[b]
                 verts.append(_norm((va[0] + vb[0], va[1] + vb[1], va[2] + vb[2])))
-                mid_cache[key] = len(verts) - 1
-            return mid_cache[key]
+                cache[key] = len(verts) - 1
+            return cache[key]
 
         new_faces: list[Tri] = []
         for i0, i1, i2 in faces:

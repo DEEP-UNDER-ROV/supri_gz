@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [supri]
+  pull_request:
+    branches: [supri]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-and-sanitizers:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3-opencv python3-numpy python3-gi \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly \
+            gir1.2-gstreamer-1.0 g++ clang
+          pip install --break-system-packages pytest hypothesis ruff ty
+
+      - name: Lint and type check Python
+        run: |
+          ruff check rov_sim_training scripts test
+          ty check
+
+      - name: Run Python and Hypothesis tests
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD" pytest -v \
+            test/test_training_config.py \
+            test/test_grader_core.py \
+            test/test_video_effects.py \
+            test/test_ocean_current.py \
+            test/test_training_assets.py \
+            test/test_generate_training_world.py \
+            test/test_properties.py
+
+      - name: Run host-isolated C++ tests (GCC ASan+UBSan)
+        run: |
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -Iinclude src/depth_processing.cpp test/cpp/test_depth_processing.cpp \
+            -o /tmp/test_depth_processing_gcc
+          ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+            /tmp/test_depth_processing_gcc
+
+      - name: Run host-isolated C++ tests (Clang ASan+UBSan)
+        run: |
+          clang++ -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -Iinclude src/depth_processing.cpp test/cpp/test_depth_processing.cpp \
+            -o /tmp/test_depth_processing_clang
+          ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+            /tmp/test_depth_processing_clang
+
+  ros-gz-build-and-sdf:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Install ROS 2 Jazzy and Gazebo Harmonic dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ros-jazzy-ros-gz-sim \
+            ros-jazzy-ros-gz-bridge \
+            ros-jazzy-sensor-msgs \
+            rapidjson-dev \
+            clang-tidy \
+            python3-pytest \
+            python3-numpy \
+            python3-opencv
+
+      - name: Build rov_sim (SITL off, sanitizers on for unit test)
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths . --event-handlers console_direct+ \
+            --cmake-args -DBUILD_ARDUSUB_SITL=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DENABLE_SANITIZERS=ON
+
+      - name: Run C++ CTest under ASan+UBSan
+        shell: bash
+        run: |
+          ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+            ctest --test-dir build/rov_sim --output-on-failure
+
+      - name: Run clang-tidy on first-party C++ sources
+        shell: bash
+        run: |
+          clang-tidy -p build/rov_sim \
+            src/depth_processing.cpp \
+            src/depth_converter.cpp \
+            src/depth_converter_main.cpp \
+            src/imu_converter.cpp \
+            src/imu_converter_main.cpp
+
+      - name: Run SDF schema, physics sanity, and headless Gazebo smoke tests
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          export GZ_CONFIG_PATH="/usr/share/gz:${GZ_CONFIG_PATH:-}"
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD" pytest -v test/test_sdf_physics_sanity.py

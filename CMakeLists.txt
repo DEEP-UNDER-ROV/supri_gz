@@ -26,11 +26,18 @@ target_include_directories(ArduPilotPlugin PRIVATE
 target_link_libraries(ArduPilotPlugin PRIVATE gz-sim8::gz-sim8)
 install(TARGETS ArduPilotPlugin DESTINATION lib/${PROJECT_NAME})
 
+add_library(depth_processing STATIC src/depth_processing.cpp)
+set_target_properties(depth_processing PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(depth_processing PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+
 add_library(depth_converter SHARED src/depth_converter.cpp)
 target_include_directories(depth_converter PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
 target_link_libraries(depth_converter PUBLIC
+  depth_processing
   rclcpp::rclcpp
   ${sensor_msgs_TARGETS})
 
@@ -124,11 +131,33 @@ install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
   \"${ARDUSUPRI_DIR}\"
   \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/ardusupri\")")
 
+option(ENABLE_SANITIZERS "Enable ASan+UBSan on host-isolated unit tests" OFF)
+option(ENABLE_AMENT_LINT "Run ament_lint_auto checks" OFF)
+
 if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
-  set(ament_cmake_copyright_FOUND TRUE)
-  set(ament_cmake_cpplint_FOUND TRUE)
-  ament_lint_auto_find_test_dependencies()
+  enable_testing()
+  if(ENABLE_SANITIZERS AND (CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang"))
+    add_executable(test_depth_processing
+      test/cpp/test_depth_processing.cpp
+      src/depth_processing.cpp)
+    target_include_directories(test_depth_processing PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_compile_options(test_depth_processing PRIVATE
+      -fsanitize=address,undefined -fno-omit-frame-pointer -O1 -g)
+    target_link_options(test_depth_processing PRIVATE
+      -fsanitize=address,undefined -fno-omit-frame-pointer)
+  else()
+    add_executable(test_depth_processing test/cpp/test_depth_processing.cpp)
+    target_link_libraries(test_depth_processing PRIVATE depth_processing)
+  endif()
+  add_test(NAME test_depth_processing COMMAND test_depth_processing)
+
+  if(ENABLE_AMENT_LINT)
+    find_package(ament_lint_auto REQUIRED)
+    set(ament_cmake_copyright_FOUND TRUE)
+    set(ament_cmake_cpplint_FOUND TRUE)
+    ament_lint_auto_find_test_dependencies()
+  endif()
 endif()
 
 ament_environment_hooks(hooks/setup.dsv)
