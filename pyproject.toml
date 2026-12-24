@@ -1,0 +1,30 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["thirdparty", "build", "install", "log", "plugins"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E501", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "rov_sim_training",
+    "generate_training_world",
+    "build_training_assets",
+    "apriltag_sdf",
+    "fpv_video_bridge",
+    "ocean_current_pub",
+    "pilot_grader",
+    "pilot_gz_runner",
+]
+
+[tool.ty.src]
+include = ["rov_sim_training"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+markers = [
+    "sdf: requires Gazebo CLI ('gz sdf -k') for SDF schema validation",
+    "slow: runs a headless Gazebo simulation physics smoke test",
+]
