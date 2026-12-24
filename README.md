@@ -70,6 +70,7 @@ Run ./setup.sh inside the supri_gz root, or install packages manually:
 ```bash
 sudo apt-get update
 sudo apt-get install -y \
+    build-essential git rsync ccache \
     python-is-python3 python3-dev python3-pip pipx python3-rosdep \
     libxml2-dev libxslt1-dev libunwind-dev libgz-sim8-dev libgz-rendering8-dev \
     rapidjson-dev libopencv-dev \
@@ -88,33 +89,37 @@ pipx install MAVProxy || pipx upgrade MAVProxy
 pipx ensurepath
 ```
 
-For Ardusupri SITL build prerequisites (first time on a machine):
-
-```bash
-cd thirdparty/Ardusupri
-./Tools/environment_install/install-prereqs-ubuntu.sh -y
-. ~/.profile
-cd ../..
-```
+Note: setup.sh and the commands above already cover ArduSub SITL build prerequisites on Ubuntu 24.04 (noble). Do not run thirdparty/Ardusupri/Tools/environment_install/install-prereqs-ubuntu.sh on Ubuntu 24.04 because it predates noble PEP 668 (--break-system-packages).
 
 ### 3. Build
 
-On first build (BUILD_ARDUSUB_SITL=ON by default), colcon configures and compiles ArduSub SITL via waf alongside the rov_sim C++ plugins and ROS 2 nodes:
+Always source ROS 2 Jazzy before running colcon build (and in new terminals before launching). In zsh, use setup.zsh instead of setup.bash (sourcing setup.bash in zsh from the repo root accidentally sources ./setup.sh in a loop). On first build (BUILD_ARDUSUB_SITL=ON by default), colcon configures and compiles ArduSub SITL via waf alongside the rov_sim C++ plugins and ROS 2 nodes:
 
 ```bash
 # Standalone (inside ~/supri_gz)
+source /opt/ros/jazzy/setup.bash   # or setup.zsh in zsh
 colcon build --base-paths .
-source install/setup.bash   # or setup.zsh
+source install/setup.bash          # or setup.zsh in zsh
 
 # Or inside ~/ros2_ws
+source /opt/ros/jazzy/setup.bash   # or setup.zsh in zsh
 colcon build --packages-up-to rov_sim
-source install/setup.bash
+source install/setup.bash          # or setup.zsh in zsh
 ```
 
 For fast rebuilds after ArduSub SITL is already compiled:
 
 ```bash
+source /opt/ros/jazzy/setup.bash   # or setup.zsh in zsh
 colcon build --base-paths . --cmake-args -DBUILD_ARDUSUB_SITL=OFF
+```
+
+If you previously ran colcon build without sourcing ROS 2 and hit ModuleNotFoundError: No module named 'ament_package', clear the stale CMake cache once and rebuild:
+
+```bash
+rm -rf build install log
+source /opt/ros/jazzy/setup.bash   # or setup.zsh in zsh
+colcon build --base-paths .
 ```
 
 If ros-jazzy-ros-gz-bridge overrides GZ_CONFIG_PATH and causes gz sim to exit 255, prepend /usr/share/gz:
@@ -250,6 +255,8 @@ ros2 launch rov_sim pilot_training.launch.xml level:=3 use_gz:=false
 
 - **Hardware tuning:** Default L3/L4 with tether_links:=30 runs around 0.63× real-time headless on an 8-core laptop (Ryzen 7 PRO 6850U); pass tether_links:=20, gui_mode:=headless (fly via QGC), or terrain:=flat for higher RTF. Batched coral colonies have zero collision geometry and add zero DART physics overhead.
 - **Troubleshooting:**
+  - **Infinite sudo / apt-get update loop when sourcing /opt/ros/jazzy/setup.bash in zsh:** use source /opt/ros/jazzy/setup.zsh (and source install/setup.zsh) instead; in zsh, setup.bash falls back to sourcing ./setup.sh from the current directory.
+  - **ModuleNotFoundError: No module named 'ament_package' during colcon build:** run source /opt/ros/jazzy/setup.bash (or setup.zsh in zsh) before colcon build (if a previous failed build left stale files, run rm -rf build install log first).
   - **gz sim exits 255:** prepend /usr/share/gz to GZ_CONFIG_PATH.
   - **Ardusupri submodule not initialized during CMake:** run git submodule update --init --recursive or pass -DBUILD_ARDUSUB_SITL=OFF if only building the Gazebo assets/nodes.
   - **ship_model:=fuel or terrain:=fuel cache-not-found error:** use default ship_model:=local or cache OceanFloorShipwreck under ~/.gz/fuel first.
